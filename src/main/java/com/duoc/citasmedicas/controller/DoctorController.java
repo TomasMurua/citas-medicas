@@ -2,6 +2,7 @@ package com.duoc.citasmedicas.controller;
 
 import com.duoc.citasmedicas.model.Doctor;
 import com.duoc.citasmedicas.service.DoctorService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,7 +23,11 @@ public class DoctorController {
     }
 
     @GetMapping("/{id}")
-    public Doctor obtener(@PathVariable Long id) {
-        return doctorService.getById(id);
+    public ResponseEntity<Doctor> obtener(@PathVariable Long id) {
+        Doctor doctor = doctorService.getById(id);
+        if (doctor == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(doctor);
     }
 }
