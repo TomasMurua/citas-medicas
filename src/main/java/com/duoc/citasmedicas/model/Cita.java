@@ -1,19 +1,37 @@
 package com.duoc.citasmedicas.model;
 
+import jakarta.persistence.*;
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "CITAS")
 public class Cita {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "paciente_id", nullable = false)
     private Long pacienteId;
+
+    @Column(name = "doctor_id", nullable = false)
     private Long doctorId;
-    private String fecha;
+
+    @Column(nullable = false)
+    private LocalDate fecha;
+
+    @Column(nullable = false, length = 5)
     private String hora;
+
+    @Column(length = 200)
     private String motivo;
+
+    @Column(nullable = false, length = 20)
     private String estado;
 
     public Cita() {}
 
-    public Cita(Long id, Long pacienteId, Long doctorId, String fecha, String hora, String motivo, String estado) {
-        this.id = id;
+    public Cita(Long pacienteId, Long doctorId, LocalDate fecha, String hora, String motivo, String estado) {
         this.pacienteId = pacienteId;
         this.doctorId = doctorId;
         this.fecha = fecha;
@@ -31,8 +49,8 @@ public class Cita {
     public Long getDoctorId() { return doctorId; }
     public void setDoctorId(Long doctorId) { this.doctorId = doctorId; }
 
-    public String getFecha() { return fecha; }
-    public void setFecha(String fecha) { this.fecha = fecha; }
+    public LocalDate getFecha() { return fecha; }
+    public void setFecha(LocalDate fecha) { this.fecha = fecha; }
 
     public String getHora() { return hora; }
     public void setHora(String hora) { this.hora = hora; }

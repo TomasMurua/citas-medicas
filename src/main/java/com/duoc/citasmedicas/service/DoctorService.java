@@ -1,30 +1,56 @@
 package com.duoc.citasmedicas.service;
 
+import com.duoc.citasmedicas.dto.DoctorRequestDto;
+import com.duoc.citasmedicas.exception.ResourceNotFoundException;
 import com.duoc.citasmedicas.model.Doctor;
+import com.duoc.citasmedicas.repository.DoctorRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class DoctorService {
 
-    private List<Doctor> doctores = new ArrayList<>();
+    private static final Logger log = LoggerFactory.getLogger(DoctorService.class);
 
-    public DoctorService() {
-        doctores.add(new Doctor(1L, "Dra. Andrea Vergara", "Cardiología"));
-        doctores.add(new Doctor(2L, "Dr. Sebastián Morales", "Pediatría"));
-        doctores.add(new Doctor(3L, "Dra. Paula Fuentes", "Dermatología"));
+    private final DoctorRepository repository;
+
+    public DoctorService(DoctorRepository repository) {
+        this.repository = repository;
     }
 
     public List<Doctor> getAll() {
-        return doctores;
+        log.debug("Listando todos los doctores");
+        return repository.findAll();
     }
 
     public Doctor getById(Long id) {
-        return doctores.stream()
-                .filter(d -> d.getId().equals(id))
-                .findFirst()
-                .orElse(null);
+        log.debug("Buscando doctor id={}", id);
+        return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor no encontrado: id=" + id));
+    }
+
+    public Doctor create(DoctorRequestDto dto) {
+        log.info("Creando doctor nombre={}", dto.getNombre());
+        Doctor d = new Doctor(dto.getNombre(), dto.getEspecialidad());
+        return repository.save(d);
+    }
+
+    public Doctor update(Long id, DoctorRequestDto dto) {
+        Doctor existente = getById(id);
+        existente.setNombre(dto.getNombre());
+        existente.setEspecialidad(dto.getEspecialidad());
+        log.info("Actualizando doctor id={}", id);
+        return repository.save(existente);
+    }
+
+    public void delete(Long id) {
+        if (!repository.existsById(id)) {
+            throw new ResourceNotFoundException("Doctor no encontrado: id=" + id);
+        }
+        log.info("Eliminando doctor id={}", id);
+        repository.deleteById(id);
     }
 }

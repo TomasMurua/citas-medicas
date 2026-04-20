@@ -1,7 +1,10 @@
 package com.duoc.citasmedicas.controller;
 
+import com.duoc.citasmedicas.dto.DoctorRequestDto;
 import com.duoc.citasmedicas.model.Doctor;
 import com.duoc.citasmedicas.service.DoctorService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,11 +26,24 @@ public class DoctorController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Doctor> obtener(@PathVariable Long id) {
-        Doctor doctor = doctorService.getById(id);
-        if (doctor == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(doctor);
+    public Doctor obtener(@PathVariable Long id) {
+        return doctorService.getById(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Doctor crear(@Valid @RequestBody DoctorRequestDto dto) {
+        return doctorService.create(dto);
+    }
+
+    @PutMapping("/{id}")
+    public Doctor actualizar(@PathVariable Long id, @Valid @RequestBody DoctorRequestDto dto) {
+        return doctorService.update(id, dto);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        doctorService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }
