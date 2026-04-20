@@ -1,15 +1,24 @@
 package com.duoc.citasmedicas.model;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "DOCTORES")
 public class Doctor {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false, length = 100)
     private String nombre;
+
+    @Column(nullable = false, length = 80)
     private String especialidad;
 
     public Doctor() {}
 
-    public Doctor(Long id, String nombre, String especialidad) {
-        this.id = id;
+    public Doctor(String nombre, String especialidad) {
         this.nombre = nombre;
         this.especialidad = especialidad;
     }

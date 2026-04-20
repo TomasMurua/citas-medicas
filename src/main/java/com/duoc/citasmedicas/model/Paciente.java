@@ -1,16 +1,27 @@
 package com.duoc.citasmedicas.model;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "PACIENTES")
 public class Paciente {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false, length = 100)
     private String nombre;
+
+    @Column(nullable = false)
     private int edad;
+
+    @Column(nullable = false, length = 120)
     private String email;
 
     public Paciente() {}
 
-    public Paciente(Long id, String nombre, int edad, String email) {
-        this.id = id;
+    public Paciente(String nombre, int edad, String email) {
         this.nombre = nombre;
         this.edad = edad;
         this.email = email;

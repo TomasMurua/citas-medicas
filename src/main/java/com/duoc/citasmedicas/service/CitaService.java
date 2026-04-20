@@ -1,38 +1,87 @@
 package com.duoc.citasmedicas.service;
 
+import com.duoc.citasmedicas.dto.CitaRequestDto;
+import com.duoc.citasmedicas.exception.ResourceNotFoundException;
 import com.duoc.citasmedicas.model.Cita;
+import com.duoc.citasmedicas.repository.CitaRepository;
+import com.duoc.citasmedicas.repository.DoctorRepository;
+import com.duoc.citasmedicas.repository.PacienteRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class CitaService {
 
-    private List<Cita> citas = new ArrayList<>();
+    private static final Logger log = LoggerFactory.getLogger(CitaService.class);
 
-    public CitaService() {
-        citas.add(new Cita(1L, 1L, 1L, "2026-04-02", "09:30", "Control de presión arterial", "programada"));
-        citas.add(new Cita(2L, 2L, 2L, "2026-03-28", "11:00", "Revisión pediátrica hijo", "completada"));
-        citas.add(new Cita(3L, 3L, 3L, "2026-04-05", "15:00", "Evaluación lunar sospechoso", "programada"));
-        citas.add(new Cita(4L, 1L, 3L, "2026-03-25", "10:00", "Consulta dermatológica", "cancelada"));
+    private final CitaRepository citaRepository;
+    private final DoctorRepository doctorRepository;
+    private final PacienteRepository pacienteRepository;
+
+    public CitaService(CitaRepository citaRepository,
+                       DoctorRepository doctorRepository,
+                       PacienteRepository pacienteRepository) {
+        this.citaRepository = citaRepository;
+        this.doctorRepository = doctorRepository;
+        this.pacienteRepository = pacienteRepository;
     }
 
     public List<Cita> getAll() {
-        return citas;
+        return citaRepository.findAll();
     }
 
     public Cita getById(Long id) {
-        return citas.stream()
-                .filter(c -> c.getId().equals(id))
-                .findFirst()
-                .orElse(null);
+        return citaRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Cita no encontrada: id=" + id));
     }
 
     public List<Cita> getByPacienteId(Long pacienteId) {
-        return citas.stream()
-                .filter(c -> c.getPacienteId().equals(pacienteId))
-                .collect(Collectors.toList());
+        return citaRepository.findByPacienteId(pacienteId);
+    }
+
+    public List<Cita> getByEstado(String estado) {
+        return citaRepository.findByEstado(estado);
+    }
+
+    public Cita create(CitaRequestDto dto) {
+        validarReferencias(dto);
+        Cita c = new Cita(dto.getPacienteId(), dto.getDoctorId(),
+                dto.getFecha(), dto.getHora(), dto.getMotivo(), dto.getEstado());
+        log.info("Creando cita paciente={} doctor={} fecha={}",
+                dto.getPacienteId(), dto.getDoctorId(), dto.getFecha());
+        return citaRepository.save(c);
+    }
+
+    public Cita update(Long id, CitaRequestDto dto) {
+        Cita existente = getById(id);
+        validarReferencias(dto);
+        existente.setPacienteId(dto.getPacienteId());
+        existente.setDoctorId(dto.getDoctorId());
+        existente.setFecha(dto.getFecha());
+        existente.setHora(dto.getHora());
+        existente.setMotivo(dto.getMotivo());
+        existente.setEstado(dto.getEstado());
+        log.info("Actualizando cita id={}", id);
+        return citaRepository.save(existente);
+    }
+
+    public void delete(Long id) {
+        if (!citaRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Cita no encontrada: id=" + id);
+        }
+        log.info("Eliminando cita id={}", id);
+        citaRepository.deleteById(id);
+    }
+
+    private void validarReferencias(CitaRequestDto dto) {
+        if (!pacienteRepository.existsById(dto.getPacienteId())) {
+            throw new ResourceNotFoundException("Paciente no encontrado: id=" + dto.getPacienteId());
+        }
+        if (!doctorRepository.existsById(dto.getDoctorId())) {
+            throw new ResourceNotFoundException("Doctor no encontrado: id=" + dto.getDoctorId());
+        }
     }
 }
