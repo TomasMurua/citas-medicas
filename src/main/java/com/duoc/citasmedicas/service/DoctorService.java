@@ -1,6 +1,7 @@
 package com.duoc.citasmedicas.service;
 
 import com.duoc.citasmedicas.dto.DoctorRequestDto;
+import com.duoc.citasmedicas.dto.DoctorResponseDto;
 import com.duoc.citasmedicas.exception.ResourceNotFoundException;
 import com.duoc.citasmedicas.model.Doctor;
 import com.duoc.citasmedicas.repository.DoctorRepository;
@@ -21,29 +22,31 @@ public class DoctorService {
         this.repository = repository;
     }
 
-    public List<Doctor> getAll() {
+    public List<DoctorResponseDto> getAll() {
         log.debug("Listando todos los doctores");
-        return repository.findAll();
+        return repository.findAll().stream().map(this::toDto).toList();
     }
 
-    public Doctor getById(Long id) {
+    public DoctorResponseDto getById(Long id) {
         log.debug("Buscando doctor id={}", id);
-        return repository.findById(id)
+        Doctor d = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor no encontrado: id=" + id));
+        return toDto(d);
     }
 
-    public Doctor create(DoctorRequestDto dto) {
+    public DoctorResponseDto create(DoctorRequestDto dto) {
         log.info("Creando doctor nombre={}", dto.getNombre());
         Doctor d = new Doctor(dto.getNombre(), dto.getEspecialidad());
-        return repository.save(d);
+        return toDto(repository.save(d));
     }
 
-    public Doctor update(Long id, DoctorRequestDto dto) {
-        Doctor existente = getById(id);
+    public DoctorResponseDto update(Long id, DoctorRequestDto dto) {
+        Doctor existente = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor no encontrado: id=" + id));
         existente.setNombre(dto.getNombre());
         existente.setEspecialidad(dto.getEspecialidad());
         log.info("Actualizando doctor id={}", id);
-        return repository.save(existente);
+        return toDto(repository.save(existente));
     }
 
     public void delete(Long id) {
@@ -52,5 +55,9 @@ public class DoctorService {
         }
         log.info("Eliminando doctor id={}", id);
         repository.deleteById(id);
+    }
+
+    private DoctorResponseDto toDto(Doctor d) {
+        return new DoctorResponseDto(d.getId(), d.getNombre(), d.getEspecialidad());
     }
 }

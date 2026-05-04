@@ -1,6 +1,7 @@
 package com.duoc.citasmedicas.service;
 
 import com.duoc.citasmedicas.dto.PacienteRequestDto;
+import com.duoc.citasmedicas.dto.PacienteResponseDto;
 import com.duoc.citasmedicas.exception.ResourceNotFoundException;
 import com.duoc.citasmedicas.model.Paciente;
 import com.duoc.citasmedicas.repository.PacienteRepository;
@@ -21,29 +22,31 @@ public class PacienteService {
         this.repository = repository;
     }
 
-    public List<Paciente> getAll() {
+    public List<PacienteResponseDto> getAll() {
         log.debug("Listando pacientes");
-        return repository.findAll();
+        return repository.findAll().stream().map(this::toDto).toList();
     }
 
-    public Paciente getById(Long id) {
-        return repository.findById(id)
+    public PacienteResponseDto getById(Long id) {
+        Paciente p = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Paciente no encontrado: id=" + id));
+        return toDto(p);
     }
 
-    public Paciente create(PacienteRequestDto dto) {
+    public PacienteResponseDto create(PacienteRequestDto dto) {
         log.info("Creando paciente nombre={}", dto.getNombre());
         Paciente p = new Paciente(dto.getNombre(), dto.getEdad(), dto.getEmail());
-        return repository.save(p);
+        return toDto(repository.save(p));
     }
 
-    public Paciente update(Long id, PacienteRequestDto dto) {
-        Paciente existente = getById(id);
+    public PacienteResponseDto update(Long id, PacienteRequestDto dto) {
+        Paciente existente = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Paciente no encontrado: id=" + id));
         existente.setNombre(dto.getNombre());
         existente.setEdad(dto.getEdad());
         existente.setEmail(dto.getEmail());
         log.info("Actualizando paciente id={}", id);
-        return repository.save(existente);
+        return toDto(repository.save(existente));
     }
 
     public void delete(Long id) {
@@ -52,5 +55,9 @@ public class PacienteService {
         }
         log.info("Eliminando paciente id={}", id);
         repository.deleteById(id);
+    }
+
+    private PacienteResponseDto toDto(Paciente p) {
+        return new PacienteResponseDto(p.getId(), p.getNombre(), p.getEdad(), p.getEmail());
     }
 }

@@ -1,6 +1,7 @@
 package com.duoc.citasmedicas.service;
 
 import com.duoc.citasmedicas.dto.CitaRequestDto;
+import com.duoc.citasmedicas.dto.CitaResponseDto;
 import com.duoc.citasmedicas.exception.ResourceNotFoundException;
 import com.duoc.citasmedicas.model.Cita;
 import com.duoc.citasmedicas.repository.CitaRepository;
@@ -29,34 +30,36 @@ public class CitaService {
         this.pacienteRepository = pacienteRepository;
     }
 
-    public List<Cita> getAll() {
-        return citaRepository.findAll();
+    public List<CitaResponseDto> getAll() {
+        return citaRepository.findAll().stream().map(this::toDto).toList();
     }
 
-    public Cita getById(Long id) {
-        return citaRepository.findById(id)
+    public CitaResponseDto getById(Long id) {
+        Cita c = citaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cita no encontrada: id=" + id));
+        return toDto(c);
     }
 
-    public List<Cita> getByPacienteId(Long pacienteId) {
-        return citaRepository.findByPacienteId(pacienteId);
+    public List<CitaResponseDto> getByPacienteId(Long pacienteId) {
+        return citaRepository.findByPacienteId(pacienteId).stream().map(this::toDto).toList();
     }
 
-    public List<Cita> getByEstado(String estado) {
-        return citaRepository.findByEstado(estado);
+    public List<CitaResponseDto> getByEstado(String estado) {
+        return citaRepository.findByEstado(estado).stream().map(this::toDto).toList();
     }
 
-    public Cita create(CitaRequestDto dto) {
+    public CitaResponseDto create(CitaRequestDto dto) {
         validarReferencias(dto);
         Cita c = new Cita(dto.getPacienteId(), dto.getDoctorId(),
                 dto.getFecha(), dto.getHora(), dto.getMotivo(), dto.getEstado());
         log.info("Creando cita paciente={} doctor={} fecha={}",
                 dto.getPacienteId(), dto.getDoctorId(), dto.getFecha());
-        return citaRepository.save(c);
+        return toDto(citaRepository.save(c));
     }
 
-    public Cita update(Long id, CitaRequestDto dto) {
-        Cita existente = getById(id);
+    public CitaResponseDto update(Long id, CitaRequestDto dto) {
+        Cita existente = citaRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Cita no encontrada: id=" + id));
         validarReferencias(dto);
         existente.setPacienteId(dto.getPacienteId());
         existente.setDoctorId(dto.getDoctorId());
@@ -65,7 +68,7 @@ public class CitaService {
         existente.setMotivo(dto.getMotivo());
         existente.setEstado(dto.getEstado());
         log.info("Actualizando cita id={}", id);
-        return citaRepository.save(existente);
+        return toDto(citaRepository.save(existente));
     }
 
     public void delete(Long id) {
@@ -83,5 +86,10 @@ public class CitaService {
         if (!doctorRepository.existsById(dto.getDoctorId())) {
             throw new ResourceNotFoundException("Doctor no encontrado: id=" + dto.getDoctorId());
         }
+    }
+
+    private CitaResponseDto toDto(Cita c) {
+        return new CitaResponseDto(c.getId(), c.getPacienteId(), c.getDoctorId(),
+                c.getFecha(), c.getHora(), c.getMotivo(), c.getEstado());
     }
 }
